@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id           String       @id @default(uuid())
+  credits      Int          @default(100)
+  initialGrant Int          @default(100)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  transactions CreditLog[]
+  dubbingJobs  DubbingJob[]
+}
+
+model CreditLog {
+  id          String   @id @default(uuid())
+  sessionId   String
+  jobId       String?
+  amount      Int
+  description String
+  createdAt   DateTime @default(now())
+  session     Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@index([jobId])
+}
+
+model DubbingJob {
+  id             String    @id @default(uuid())
+  remoteJobId    String?   @unique
+  sessionId      String
+  sourceLanguage String
+  targetLanguage String
+  voiceMode      String    @default("clone")
+  fileName       String
+  fileSize       Int
+  durationSec    Int
+  creditsCharged Int
+  status         String    @default("PENDING")
+  progress       Int       @default(0)
+  currentStep    String?
+  outputUrl      String?
+  errorMessage   String?
+  refunded       Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  completedAt    DateTime?
+  session        Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@index([status, updatedAt])
+}
