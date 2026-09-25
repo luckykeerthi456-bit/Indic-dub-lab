@@ -71,6 +71,15 @@ jobs:
           docker push "${IMAGE}"
           echo "IMAGE=${IMAGE}" >> "$GITHUB_ENV"
 
+      - name: Validate Cloud Run runtime service account
+        env:
+          RUNTIME_SERVICE_ACCOUNT: ${{ vars.CLOUD_RUN_RUNTIME_SERVICE_ACCOUNT }}
+        run: |
+          if [[ -z "${RUNTIME_SERVICE_ACCOUNT//[[:space:]]/}" ]]; then
+            echo "::error::Set the GitHub repository variable CLOUD_RUN_RUNTIME_SERVICE_ACCOUNT to the Cloud Run runtime service account email."
+            exit 1
+          fi
+
       - name: Deploy Cloud Run service
         uses: google-github-actions/deploy-cloudrun@v3
         with:
