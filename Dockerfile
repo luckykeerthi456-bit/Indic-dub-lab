@@ -5,6 +5,10 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 \
     DATABASE_URL=file:/tmp/resonance/dev.db
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN corepack enable && corepack prepare pnpm@10.19.0 --activate
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
