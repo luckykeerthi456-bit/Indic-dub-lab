@@ -35,12 +35,19 @@ async function runYtDlp(args: string[], timeout: number) {
   } catch (error) {
     const err = error as NodeJS.ErrnoException & { stderr?: string };
     const missing = err.code === "ENOENT";
+    const stderr = err.stderr?.trim() || "";
+    const forbidden = /HTTP Error 403|403 Forbidden/i.test(stderr);
+    const noFormats = /Requested format is not available|No video formats found/i.test(stderr);
     throw new AppError(
       missing
         ? "yt-dlp is not installed or YTDLP_PATH is incorrect. Install yt-dlp and restart the app."
-        : (err.stderr?.trim().split("\n").pop() || "YouTube could not provide this video. Check that it is public and try again."),
+        : forbidden
+          ? "YouTube rejected the video download (HTTP 403). Update yt-dlp, then install and configure a YouTube PO Token provider for yt-dlp. YouTube may still block videos that require sign-in or additional verification."
+          : noFormats
+            ? "yt-dlp could not find a downloadable format for this video. Update yt-dlp and configure a YouTube PO Token provider; some videos or playback formats may require YouTube verification."
+          : (stderr.split("\n").pop() || "YouTube could not provide this video. Check that it is public and try again."),
       missing ? 503 : 422,
-      missing ? "YTDLP_UNAVAILABLE" : "YOUTUBE_FETCH_FAILED",
+      missing ? "YTDLP_UNAVAILABLE" : forbidden ? "YOUTUBE_FORBIDDEN" : noFormats ? "YOUTUBE_FORMAT_UNAVAILABLE" : "YOUTUBE_FETCH_FAILED",
     );
   }
 }
@@ -68,7 +75,7 @@ export async function downloadYouTubeVideo(value: string) {
     await runYtDlp([
       "--no-warnings", "--no-playlist", "--no-part", "--restrict-filenames",
       "--max-filesize", `${Math.floor(MAX_BYTES / 1024 / 1024)}M`,
-      "-f", "best[ext=mp4]/best",
+      "-f", "bv*+ba/b",
       "--merge-output-format", "mp4",
       "-o", output,
       url,

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/manrope";
 import "@/app/globals.css";
 import { GuestSessionProvider } from "@/components/guest-session-provider";
+import { AuthProvider } from "@/context/AuthContext";
 
 export const metadata: Metadata = {
   title: { default: "Resonance Dubbing Lab — AI video dubbing for India", template: "%s · Resonance Dubbing Lab" },
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <body>
-        <GuestSessionProvider>{children}</GuestSessionProvider>
+        <AuthProvider><GuestSessionProvider>{children}</GuestSessionProvider></AuthProvider>
       </body>
     </html>
   );

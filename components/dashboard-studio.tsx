@@ -25,6 +25,8 @@ import {
 } from "lucide-react";
 import { DragEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGuestSession } from "@/components/guest-session-provider";
+import { authenticatedFetch } from "@/lib/authenticated-fetch";
+import { auth } from "@/lib/firebase";
 
 const languages = [
   ["en-IN", "English"],
@@ -93,7 +95,7 @@ function TopUpModal({ onClose, onAdded }: { onClose: () => void; onAdded: (credi
     setBusy(amount);
     setError(null);
     try {
-      const response = await fetch("/api/credits/topup", {
+      const response = await authenticatedFetch("/api/credits/topup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sessionId, amount }),
@@ -157,7 +159,7 @@ export function DashboardStudio() {
 
   const loadAccount = useCallback(async () => {
     if (!sessionId) return;
-    const response = await fetch(`/api/session/${encodeURIComponent(sessionId)}`, { cache: "no-store" });
+    const response = await authenticatedFetch(`/api/session/${encodeURIComponent(sessionId)}`, { cache: "no-store" });
     const data = await response.json();
     if (response.ok) {
       setCredits(data.creditBalance);
@@ -177,7 +179,7 @@ export function DashboardStudio() {
       return;
     }
     const controller = new AbortController();
-    void fetch("/api/dubbing/estimate", {
+    void authenticatedFetch("/api/dubbing/estimate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId, durationSec }),
@@ -196,7 +198,7 @@ export function DashboardStudio() {
 
     async function poll() {
       try {
-        const response = await fetch(
+        const response = await authenticatedFetch(
           `/api/dubbing/jobs/${encodeURIComponent(activeJob!.id)}/status?sessionId=${encodeURIComponent(sessionId!)}`,
           { cache: "no-store" },
         );
@@ -281,7 +283,7 @@ export function DashboardStudio() {
     setEstimate(null);
     setError(null);
     try {
-      const response = await fetch("/api/youtube/inspect", {
+      const response = await authenticatedFetch("/api/youtube/inspect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sessionId, url: youtubeUrl.trim() }),
@@ -308,7 +310,7 @@ export function DashboardStudio() {
     (file || youtubeVideo) && sessionId && durationSec > 0 && estimate?.hasSufficientCredits && !isSubmitting && !activeJob,
   );
 
-  function startDubbing() {
+  async function startDubbing() {
     if ((!file && !youtubeVideo) || !sessionId) return;
     setError(null);
     setIsSubmitting(true);
@@ -325,6 +327,19 @@ export function DashboardStudio() {
 
     const request = new XMLHttpRequest();
     request.open("POST", "/api/dubbing/process");
+    const currentUser = auth?.currentUser;
+    if (!currentUser) {
+      setError("Your sign-in session is unavailable. Sign in again and retry.");
+      setIsSubmitting(false);
+      return;
+    }
+    try {
+      request.setRequestHeader("Authorization", `Bearer ${await currentUser.getIdToken()}`);
+    } catch {
+      setError("Could not verify your sign-in. Sign in again and retry.");
+      setIsSubmitting(false);
+      return;
+    }
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) setUploadProgress(Math.max(1, Math.round((event.loaded / event.total) * 12)));
     };

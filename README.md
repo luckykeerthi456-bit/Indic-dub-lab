@@ -1,8 +1,22 @@
 # Resonance Dubbing Lab
 
+## Firebase authentication setup
+
+This project uses Next.js App Router (rather than Vite or React Router). Firebase's web SDK is initialized in `lib/firebase.tsx`; the requested `VITE_FIREBASE_*` public configuration names are made available in the Next.js client bundle by `next.config.mjs`. Set all six values from your Firebase project in `.env.local`, then restart the Next.js server. Enable Google under Firebase Authentication > Sign-in method and add each deployment hostname under Authorized domains. Deploy `firestore.rules` with the Firebase CLI or Firebase Console before using sign-in. These rules let each authenticated user read and update only their own `users/{uid}` profile. Firebase web configuration is public; do not put service-account credentials or server secrets in these variables.
+
+Install the Firebase client SDK with `pnpm add firebase` if it is not already present in your install.
+
+## Studio account isolation
+
+The current Studio does not store project/job data in Firestore. It stores account sessions, credit activity, and dubbing jobs in Prisma/SQLite; Firestore is currently used only for `users/{uid}` profiles. Studio API requests now send the Firebase Auth ID token, which the server verifies, and the verified UID owns one Prisma `Session`. Every Studio API read/write scopes access through that UID. The Admin SDK is server-only and verifies tokens using the Firebase project ID and Google's published signing keys; no service-account key is put in the browser.
+
+After pulling this change, run `pnpm db:generate` and `pnpm db:deploy` to add the nullable, unique `Session.userId` field. Apply the migration to the same SQLite database configured by `DATABASE_URL`. Existing sessions/jobs have no verified owner, so remain unassigned and are not shown to any account; only manually verified ownership should be migrated. New signed-in users receive an isolated session. Do not add `userId` to a client form as an ownership mechanism; the server derives it from the verified Firebase token.
+
+Studio uploads are submitted through the existing server endpoint and sent to Sarvam using its signed upload URL; there is no Firebase Storage bucket path to change. The Firestore rules permit users to access only their own profile and deny other direct client Firestore access. If Studio records are moved to Firestore later, create owner-scoped rules for those collections before enabling client reads/writes.
+
 Resonance Dubbing Lab is a video dubbing SaaS built with Next.js 14, TypeScript, Tailwind CSS, Prisma, SQLite, FFmpeg, and Sarvam AI.
 
-It provides an enterprise landing page and a zero-login studio where a guest receives 100 initial credits, uploads a video, configures the language and voice, follows live dubbing progress, compares the source and localized result, and downloads the Sarvam export.
+It provides an enterprise landing page and an authenticated studio where each Firebase account receives its own session and initial credits, uploads a video, configures the language and voice, follows live dubbing progress, compares the source and localized result, and downloads the Sarvam export.
 
 ## Important security step
 
@@ -42,11 +56,17 @@ brew install ffmpeg
 cp .env.example .env
 ```
 
-Open `.env` and set a newly rotated key:
+Open `.env` and set a newly rotated Sarvam key plus the Firebase web configuration values from Firebase Console > Project settings > Your apps:
 
 ```dotenv
 SARVAM_API_KEY="your-new-key"
 DATABASE_URL="file:./dev.db"
+VITE_FIREBASE_API_KEY="..."
+VITE_FIREBASE_AUTH_DOMAIN="..."
+VITE_FIREBASE_PROJECT_ID="..."
+VITE_FIREBASE_STORAGE_BUCKET="..."
+VITE_FIREBASE_MESSAGING_SENDER_ID="..."
+VITE_FIREBASE_APP_ID="..."
 ```
 
 Then install, create the SQLite database, and start the app:
@@ -59,6 +79,20 @@ pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). The studio is at [http://localhost:3000/dashboard](http://localhost:3000/dashboard).
+
+## Docker and GitHub Actions deployment to Cloud Run
+
+The Dockerfile builds the Next.js app and Prisma Client on Node 22/Debian, includes FFmpeg, ffprobe, and yt-dlp, runs the checked-in Prisma migrations on container startup, and listens on Cloud Run's injected `PORT`. Firebase web config is passed as Docker build args because this project inlines those public values into its Next.js client bundle. The Sarvam API key is read at runtime from Secret Manager, never passed as a build argument.
+
+The workflow `.github/workflows/deploy-cloud-run.yml` builds and pushes an amd64 image to Artifact Registry when `main` is updated, then deploys it to Cloud Run. Before enabling it:
+
+1. Enable Cloud Run, Artifact Registry, Secret Manager, and IAM Credentials APIs; create an Artifact Registry Docker repository.
+2. Configure GitHub Workload Identity Federation restricted to this repository and the deploy workflow. Grant its deploy service account Artifact Registry Writer, Cloud Run Admin, and Service Account User on the runtime service account.
+3. Create a Cloud Run runtime service account. Grant it Secret Manager Secret Accessor on a Secret Manager secret named `sarvam-api-key` containing the Sarvam key.
+4. Add GitHub repository variable `GCP_PROJECT_ID`, `GCP_DEPLOY_SERVICE_ACCOUNT`, `CLOUD_RUN_RUNTIME_SERVICE_ACCOUNT`, `NEXT_PUBLIC_SITE_URL`, and the six `VITE_FIREBASE_*` values. Optionally set `GCP_REGION` (defaults to `asia-south1`), `GAR_REPOSITORY` (defaults to `cloud-run`), and `CLOUD_RUN_SERVICE` (defaults to `resonance-dubbing-lab`). Add repository secret `GCP_WORKLOAD_IDENTITY_PROVIDER` with the full provider resource name.
+5. Push to `main` or run the workflow manually.
+
+**SQLite on Cloud Run is suitable only for a temporary demo.** The workflow sets `DATABASE_URL=file:/tmp/resonance/dev.db` and caps the service at one instance, but Cloud Run's writable filesystem is memory-backed and is discarded when an instance stops. A restart or revision change can lose sessions, credits, and jobs. For durable production deployment, move Prisma to PostgreSQL (for example Cloud SQL) before using this workflow for real user data; do not mount a shared SQLite database from Cloud Storage. Cloud Run's [container contract](https://docs.cloud.google.com/run/docs/container-contract) documents the injected port and ephemeral filesystem behavior.
 
 ## Configuration
 
@@ -94,7 +128,7 @@ pnpm db:migrate   # create a new development migration
 ## Local-demo boundaries
 
 - Mock top-ups do not collect payment.
-- Anonymous sessions are stored in SQLite, with the session identifier kept in browser local storage.
+- Authenticated sessions, credits, and dubbing jobs are stored in SQLite and scoped to the verified Firebase Auth UID.
 - Video bytes are kept only in a temporary directory during validation and upload, then deleted.
 - Public YouTube video links can be used when you have permission to process the content. The app fetches the video through yt-dlp into a temporary directory, applies the same 50 MB local limit, and deletes it after upload.
 - Sarvam export links are signed and time-limited; the app refreshes them through `export-status` while polling rather than treating them as permanent assets.

@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      function validProfile() {
+        return request.resource.data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'provider', 'createdAt', 'lastLoginAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.provider == 'google'
+        && request.resource.data.email is string
+        && request.resource.data.displayName is string
+        && request.resource.data.photoURL is string
+        && request.resource.data.lastLoginAt == request.time;
+      }
+
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && validProfile()
+        && request.resource.data.createdAt == request.time;
+      allow update: if request.auth != null
+        && request.auth.uid == uid
+        && validProfile()
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+
+    // Studio data is currently stored in the server-side Prisma database.
+    // Deny all other direct client Firestore access unless a collection gets
+    // explicit owner-scoped rules in a future migration.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

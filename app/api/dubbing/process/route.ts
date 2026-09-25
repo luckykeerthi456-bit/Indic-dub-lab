@@ -17,6 +17,7 @@ import {
   startDubbingJob,
   uploadDubbingMedia,
 } from "@/lib/sarvam";
+import { requireAuthenticatedUid } from "@/lib/firebase-admin";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -47,6 +48,7 @@ export async function POST(request: Request) {
   let localJobId: string | undefined;
   let downloadedDir: string | undefined;
   try {
+    const userId = await requireAuthenticatedUid(request);
     if (!env.sarvamApiKey) {
       throw new AppError(
         "Sarvam is not configured. Add SARVAM_API_KEY to .env and restart the app.",
@@ -63,6 +65,11 @@ export async function POST(request: Request) {
       );
     }
     const form = await request.formData();
+    const sessionId = formString(form, "sessionId");
+    if (!sessionId) throw new AppError("A signed-in session is required.", 401, "AUTH_REQUIRED");
+    const ownedSession = await prisma.session.findFirst({ where: { id: sessionId, userId } });
+    if (!ownedSession) throw new AppError("Studio session not found.", 404, "SESSION_NOT_FOUND");
+
     const youtubeUrl = formString(form, "youtubeUrl");
     let file: File;
     if (form.get("file") instanceof File) {
@@ -74,12 +81,10 @@ export async function POST(request: Request) {
     } else {
       file = validateFile(form.get("file"));
     }
-    const sessionId = formString(form, "sessionId");
     const requestedSource = formString(form, "sourceLanguage") || "auto";
     const targetLanguage = formString(form, "targetLanguage");
     const voiceMode = formString(form, "voiceMode") || "clone";
 
-    if (!sessionId) throw new AppError("A guest session is required.", 400, "SESSION_REQUIRED");
     if (!LANGUAGE_CODES.has(targetLanguage as never)) {
       throw new AppError("Choose a supported target language.", 422, "INVALID_TARGET_LANGUAGE");
     }
@@ -108,11 +113,11 @@ export async function POST(request: Request) {
 
       const job = await prisma.$transaction(async (tx) => {
         const debited = await tx.session.updateMany({
-          where: { id: sessionId, credits: { gte: requiredCredits } },
+          where: { id: sessionId, userId, credits: { gte: requiredCredits } },
           data: { credits: { decrement: requiredCredits } },
         });
         if (debited.count === 0) {
-          const exists = await tx.session.count({ where: { id: sessionId } });
+          const exists = await tx.session.count({ where: { id: sessionId, userId } });
           throw new AppError(
             exists ? "Add credits to process this video." : "Guest session not found.",
             exists ? 402 : 404,
@@ -171,7 +176,7 @@ export async function POST(request: Request) {
           currentStep: "Queued for neural dubbing",
         },
       });
-      const session = await prisma.session.findUnique({ where: { id: sessionId } });
+      const session = await prisma.session.findFirst({ where: { id: sessionId, userId } });
       return { updated, sourceLanguage, session };
     });
 

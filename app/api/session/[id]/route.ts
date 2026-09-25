@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
 import { AppError, jsonError } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
+import { requireAuthenticatedUid } from "@/lib/firebase-admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
-    const session = await prisma.session.findUnique({
-      where: { id: params.id },
+    const userId = await requireAuthenticatedUid(request);
+    const session = await prisma.session.findFirst({
+      where: { id: params.id, userId },
       include: {
         transactions: { orderBy: { createdAt: "desc" }, take: 8 },
         dubbingJobs: { orderBy: { createdAt: "desc" }, take: 8 },

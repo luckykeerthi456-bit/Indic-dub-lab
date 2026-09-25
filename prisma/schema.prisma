@@ -9,6 +9,7 @@ datasource db {
 
 model Session {
   id           String       @id @default(uuid())
+  userId       String?      @unique
   credits      Int          @default(100)
   initialGrant Int          @default(100)
   createdAt    DateTime     @default(now())

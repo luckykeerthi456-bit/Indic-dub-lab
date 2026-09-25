@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DashboardStudio } from "@/components/dashboard-studio";
+import { AuthGate } from "@/components/AuthGate";
 
 export const metadata: Metadata = {
   title: "Dubbing Studio",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardPage() {
-  return <DashboardStudio />;
+  return <AuthGate><DashboardStudio /></AuthGate>;
 }

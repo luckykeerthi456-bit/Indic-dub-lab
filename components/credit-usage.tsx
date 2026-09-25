@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Coins, LoaderCircle, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useGuestSession } from "@/components/guest-session-provider";
+import { authenticatedFetch } from "@/lib/authenticated-fetch";
 
 type Transaction = { id: string; amount: number; description: string; createdAt: string };
 
@@ -14,7 +15,7 @@ export function CreditUsage() {
 
   useEffect(() => {
     if (!sessionId) return;
-    fetch(`/api/credits/usage?sessionId=${encodeURIComponent(sessionId)}`, { cache: "no-store" }).then(async (response) => {
+    authenticatedFetch(`/api/credits/usage?sessionId=${encodeURIComponent(sessionId)}`, { cache: "no-store" }).then(async (response) => {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload?.error?.message || "Could not load credit usage.");
       setData(payload);

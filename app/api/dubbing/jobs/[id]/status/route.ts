@@ -3,6 +3,7 @@ import { refundJob } from "@/lib/credits";
 import { AppError, jsonError } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { getDubbingExports, getDubbingStatus } from "@/lib/sarvam";
+import { requireAuthenticatedUid } from "@/lib/firebase-admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,16 +12,17 @@ const TERMINAL_FAILURES = new Set(["failed", "deleted"]);
 
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
+    const userId = await requireAuthenticatedUid(request);
     const sessionId = new URL(request.url).searchParams.get("sessionId");
     if (!sessionId) throw new AppError("A guest session is required.", 400, "SESSION_REQUIRED");
 
     let job = await prisma.dubbingJob.findFirst({
-      where: { id: params.id, sessionId },
+      where: { id: params.id, sessionId, session: { userId } },
     });
     if (!job) throw new AppError("Dubbing job not found.", 404, "JOB_NOT_FOUND");
 
     if (["COMPLETED", "FAILED"].includes(job.status)) {
-      const session = await prisma.session.findUnique({ where: { id: sessionId } });
+      const session = await prisma.session.findFirst({ where: { id: sessionId, userId } });
       return NextResponse.json({ job, creditBalance: session?.credits ?? 0 });
     }
     if (!job.remoteJobId) {
@@ -83,7 +85,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
       });
     }
 
-    const session = await prisma.session.findUnique({ where: { id: sessionId } });
+    const session = await prisma.session.findFirst({ where: { id: sessionId, userId } });
     return NextResponse.json({ job, creditBalance: session?.credits ?? 0 });
   } catch (error) {
     return jsonError(error);
