@@ -10,7 +10,6 @@ import { creditsForDuration, refundJob } from "@/lib/credits";
 import { AppError, jsonError } from "@/lib/http";
 import { extractDetectionClip, probeDuration, withTempVideo } from "@/lib/media";
 import { prisma } from "@/lib/prisma";
-import { cleanupDownloadedVideo, downloadYouTubeVideo } from "@/lib/youtube";
 import {
   createDubbingJob,
   detectLanguage,
@@ -46,7 +45,6 @@ function validateFile(value: FormDataEntryValue | null) {
 
 export async function POST(request: Request) {
   let localJobId: string | undefined;
-  let downloadedDir: string | undefined;
   try {
     const userId = await requireAuthenticatedUid(request);
     if (!env.sarvamApiKey) {
@@ -70,17 +68,7 @@ export async function POST(request: Request) {
     const ownedSession = await prisma.session.findFirst({ where: { id: sessionId, userId } });
     if (!ownedSession) throw new AppError("Studio session not found.", 404, "SESSION_NOT_FOUND");
 
-    const youtubeUrl = formString(form, "youtubeUrl");
-    let file: File;
-    if (form.get("file") instanceof File) {
-      file = validateFile(form.get("file"));
-    } else if (youtubeUrl) {
-      const downloaded = await downloadYouTubeVideo(youtubeUrl);
-      downloadedDir = downloaded.dir;
-      file = validateFile(downloaded.file);
-    } else {
-      file = validateFile(form.get("file"));
-    }
+    const file = validateFile(form.get("file"));
     const requestedSource = formString(form, "sourceLanguage") || "auto";
     const targetLanguage = formString(form, "targetLanguage");
     const voiceMode = formString(form, "voiceMode") || "clone";
@@ -194,7 +182,5 @@ export async function POST(request: Request) {
       await refundJob(localJobId, message).catch((refundError) => console.error(refundError));
     }
     return jsonError(error);
-  } finally {
-    if (downloadedDir) await cleanupDownloadedVideo(downloadedDir).catch((cleanupError) => console.error(cleanupError));
   }
 }

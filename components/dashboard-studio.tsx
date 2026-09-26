@@ -139,10 +139,6 @@ export function DashboardStudio() {
   const inputRef = useRef<HTMLInputElement>(null);
   const objectUrlRef = useRef<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [sourceKind, setSourceKind] = useState<"upload" | "youtube">("upload");
-  const [youtubeUrl, setYoutubeUrl] = useState("");
-  const [youtubeVideo, setYoutubeVideo] = useState<{ videoId: string; title: string; durationSec: number } | null>(null);
-  const [isInspectingYoutube, setIsInspectingYoutube] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [durationSec, setDurationSec] = useState(0);
   const [sourceLanguage, setSourceLanguage] = useState("auto");
@@ -232,24 +228,8 @@ export function DashboardStudio() {
     setPreviewUrl(null);
     setDurationSec(0);
     setEstimate(null);
-    setYoutubeUrl("");
-    setYoutubeVideo(null);
-    setSourceKind("upload");
     setError(null);
     if (inputRef.current) inputRef.current.value = "";
-  }
-
-  function changeSourceKind(kind: "upload" | "youtube") {
-    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
-    objectUrlRef.current = null;
-    setFile(null);
-    setPreviewUrl(null);
-    setDurationSec(0);
-    setEstimate(null);
-    setYoutubeUrl("");
-    setYoutubeVideo(null);
-    setSourceKind(kind);
-    setError(null);
   }
 
   function chooseFile(nextFile: File | undefined) {
@@ -267,37 +247,10 @@ export function DashboardStudio() {
     const url = URL.createObjectURL(nextFile);
     objectUrlRef.current = url;
     setFile(nextFile);
-    setYoutubeUrl("");
-    setYoutubeVideo(null);
     setPreviewUrl(url);
     setDurationSec(0);
     setActiveJob(null);
     setError(null);
-  }
-
-  async function inspectYoutube() {
-    if (!sessionId || !youtubeUrl.trim()) return;
-    setIsInspectingYoutube(true);
-    setYoutubeVideo(null);
-    setDurationSec(0);
-    setEstimate(null);
-    setError(null);
-    try {
-      const response = await authenticatedFetch("/api/youtube/inspect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, url: youtubeUrl.trim() }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(extractError(data, "Could not read this YouTube video."));
-      setYoutubeVideo({ videoId: data.videoId, title: data.title, durationSec: data.durationSec });
-      setDurationSec(data.durationSec);
-      setActiveJob(null);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not read this YouTube video.");
-    } finally {
-      setIsInspectingYoutube(false);
-    }
   }
 
   function handleDrop(event: DragEvent<HTMLDivElement>) {
@@ -307,18 +260,17 @@ export function DashboardStudio() {
   }
 
   const canSubmit = Boolean(
-    (file || youtubeVideo) && sessionId && durationSec > 0 && estimate?.hasSufficientCredits && !isSubmitting && !activeJob,
+    file && sessionId && durationSec > 0 && estimate?.hasSufficientCredits && !isSubmitting && !activeJob,
   );
 
   async function startDubbing() {
-    if ((!file && !youtubeVideo) || !sessionId) return;
+    if (!file || !sessionId) return;
     setError(null);
     setIsSubmitting(true);
     setUploadProgress(1);
 
     const form = new FormData();
-    if (file) form.append("file", file);
-    else form.append("youtubeUrl", youtubeUrl.trim());
+    form.append("file", file);
     form.append("sessionId", sessionId);
     form.append("sourceLanguage", sourceLanguage);
     form.append("targetLanguage", targetLanguage);
@@ -413,25 +365,9 @@ export function DashboardStudio() {
         {!isComplete && (
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(360px,0.92fr)] xl:gap-5">
             <section className="surface min-w-0 p-5 sm:p-6">
-              <div className="flex items-center justify-between"><div><p className="text-xs font-black uppercase tracking-[0.14em] text-slate-400">Step 1</p><h2 className="mt-1 text-xl font-black">Source video</h2></div>{(file || youtubeVideo) && !isSubmitting && !activeJob && <button type="button" className="text-xs font-black text-cobalt" onClick={resetFile}>Replace</button>}</div>
+              <div className="flex items-center justify-between"><div><p className="text-xs font-black uppercase tracking-[0.14em] text-slate-400">Step 1</p><h2 className="mt-1 text-xl font-black">Source video</h2></div>{file && !isSubmitting && !activeJob && <button type="button" className="text-xs font-black text-cobalt" onClick={resetFile}>Replace</button>}</div>
 
-              <div className="mt-4 grid grid-cols-2 rounded-xl bg-cloud p-1">
-                <button type="button" disabled={isSubmitting} onClick={() => changeSourceKind("upload")} className={`rounded-lg px-3 py-2.5 text-sm font-extrabold transition ${sourceKind === "upload" ? "bg-white text-ink shadow-sm" : "text-slate-500"}`}><UploadCloud size={15} className="mr-2 inline" />Upload file</button>
-                <button type="button" disabled={isSubmitting} onClick={() => changeSourceKind("youtube")} className={`rounded-lg px-3 py-2.5 text-sm font-extrabold transition ${sourceKind === "youtube" ? "bg-white text-ink shadow-sm" : "text-slate-500"}`}><FileVideo2 size={15} className="mr-2 inline" />YouTube link</button>
-              </div>
-
-              {sourceKind === "youtube" ? (
-                <div className="mt-4">
-                  {!youtubeVideo ? <div className="rounded-2xl border border-line bg-[#f7f9fc] p-5 sm:p-6">
-                    <label htmlFor="youtube-url" className="grid gap-2 text-sm font-extrabold">YouTube video URL<input id="youtube-url" type="url" inputMode="url" autoComplete="url" placeholder="https://www.youtube.com/watch?v=..." value={youtubeUrl} onChange={(event) => setYoutubeUrl(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void inspectYoutube()} disabled={isInspectingYoutube || isSubmitting} className="select-field font-medium" /></label>
-                    <button type="button" onClick={() => void inspectYoutube()} disabled={!youtubeUrl.trim() || isInspectingYoutube || isSubmitting} className="button-dark mt-4 w-full justify-center disabled:opacity-50">{isInspectingYoutube ? <LoaderCircle size={17} className="animate-spin" /> : <FileVideo2 size={17} />} {isInspectingYoutube ? "Checking video…" : "Use this video"}</button>
-                    <p className="mt-3 text-xs leading-5 text-slate-500">Public videos up to 50 MB are supported. The video will be fetched when you create the dub.</p>
-                  </div> : <div className="overflow-hidden rounded-2xl border border-line bg-ink">
-                    <iframe title={`YouTube preview: ${youtubeVideo.title}`} src={`https://www.youtube-nocookie.com/embed/${youtubeVideo.videoId}`} className="aspect-video w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
-                    <div className="flex items-center gap-3 p-4 text-white"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10"><FileVideo2 size={19} /></span><div className="min-w-0"><p className="truncate text-sm font-bold">{youtubeVideo.title}</p><p className="mt-0.5 text-xs text-white/55">YouTube video · {formatDuration(youtubeVideo.durationSec)}</p></div></div>
-                  </div>}
-                </div>
-              ) : !file ? (
+              {!file ? (
                 <div
                   className={`mt-4 grid min-h-[280px] cursor-pointer place-items-center rounded-2xl border-2 border-dashed p-6 text-center transition sm:min-h-[310px] ${dragging ? "border-cobalt bg-[#eef0ff]" : "border-[#cfd6e1] bg-[#f7f9fc] hover:border-cobalt hover:bg-[#f2f4ff]"}`}
                   onDragEnter={(event) => { event.preventDefault(); setDragging(true); }}

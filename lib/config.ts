@@ -17,7 +17,6 @@ export const env = {
   disableWatermark: process.env.SARVAM_DISABLE_WATERMARK === "true",
   ffmpegPath: process.env.FFMPEG_PATH || "ffmpeg",
   ffprobePath: process.env.FFPROBE_PATH || "ffprobe",
-  ytDlpPath: process.env.YTDLP_PATH || "yt-dlp",
 };
 
 export const ACCEPTED_VIDEO_TYPES = new Set([

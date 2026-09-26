@@ -41,7 +41,6 @@ When the user selects source-language auto-detection, Resonance uses FFmpeg to e
 - Node.js 18.17 or newer
 - pnpm (recommended), npm, or yarn
 - FFmpeg and ffprobe available on `PATH`
-- yt-dlp available on `PATH` for YouTube links
 - A Sarvam AI API key with access to the Dubbing API
 
 On macOS with Homebrew:
@@ -82,7 +81,7 @@ Open [http://localhost:3000](http://localhost:3000). The studio is at [http://lo
 
 ## Docker and GitHub Actions deployment to Cloud Run
 
-The Dockerfile builds the Next.js app and Prisma Client on Node 22/Debian, includes FFmpeg, ffprobe, and yt-dlp, runs the checked-in Prisma migrations on container startup, and listens on Cloud Run's injected `PORT`. Firebase web config is passed as Docker build args because this project inlines those public values into its Next.js client bundle. The Sarvam API key is read at runtime from Secret Manager, never passed as a build argument.
+The Dockerfile builds the Next.js app and Prisma Client on Node 22/Debian, includes FFmpeg and ffprobe, runs the checked-in Prisma migrations on container startup, and listens on Cloud Run's injected `PORT`. Firebase web config is passed as Docker build args because this project inlines those public values into its Next.js client bundle. The Sarvam API key is read at runtime from Secret Manager, never passed as a build argument.
 
 The workflow `.github/workflows/deploy-cloud-run.yml` builds and pushes an amd64 image to Artifact Registry when `main` is updated, then deploys it to Cloud Run. Before enabling it:
 
@@ -106,7 +105,6 @@ The workflow `.github/workflows/deploy-cloud-run.yml` builds and pushes an amd64
 | `SARVAM_DISABLE_WATERMARK` | `false` | Requests watermark-free export when enabled for the Sarvam account |
 | `FFMPEG_PATH` | `ffmpeg` | FFmpeg binary or absolute path |
 | `FFPROBE_PATH` | `ffprobe` | ffprobe binary or absolute path |
-| `YTDLP_PATH` | `yt-dlp` | yt-dlp binary or absolute path used to inspect and fetch YouTube videos |
 | `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Public origin used for canonical SEO links |
 
 ## Product billing vs. Sarvam billing
@@ -130,6 +128,5 @@ pnpm db:migrate   # create a new development migration
 - Mock top-ups do not collect payment.
 - Authenticated sessions, credits, and dubbing jobs are stored in SQLite and scoped to the verified Firebase Auth UID.
 - Video bytes are kept only in a temporary directory during validation and upload, then deleted.
-- Public YouTube video links can be used when you have permission to process the content. The app fetches the video through yt-dlp into a temporary directory, applies the same 50 MB local limit, and deletes it after upload.
 - Sarvam export links are signed and time-limited; the app refreshes them through `export-status` while polling rather than treating them as permanent assets.
 - The included SQLite setup is appropriate for a single local server. A horizontally scaled deployment should use a transactional production database, object storage, background workers, and authenticated accounts.
