@@ -345,7 +345,7 @@ export function DashboardStudio() {
         <div className="container-shell flex min-h-[68px] items-center justify-between gap-3 py-2.5">
           <div className="flex items-center gap-4">
             <Link href="/" className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-white" aria-label="Back to home"><ArrowLeft size={18} /></Link>
-            <div><div className="flex items-center gap-2 font-extrabold"><span className="grid h-8 w-8 place-items-center rounded-xl bg-ink text-lime"><Sparkles size={16} /></span> <span className="hidden sm:inline">Resonance Studio</span><span className="sm:hidden">Resonance</span></div><p className="mt-0.5 hidden text-xs font-semibold text-slate-500 sm:block">Video localization workspace</p></div>
+            <div><div className="flex items-center gap-2 font-extrabold"><span className="grid h-8 w-8 place-items-center rounded-xl bg-ink text-lime"><Sparkles size={16} /></span> <span className="hidden sm:inline">Indic dub studio</span><span className="sm:hidden">Indic dub studio</span></div><p className="mt-0.5 hidden text-xs font-semibold text-slate-500 sm:block">Video localization workspace</p></div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <Link href="/dashboard/credits" className="rounded-full border border-line bg-white px-3 py-2 text-xs font-black transition hover:border-cobalt sm:px-4 sm:text-sm"><Coins size={15} className="mr-1.5 inline text-cobalt" />{sessionLoading ? "—" : credits.toLocaleString("en-IN")} <span className="hidden text-slate-500 sm:inline">credits</span></Link>
@@ -435,7 +435,7 @@ export function DashboardStudio() {
                 {isFailed ? <span className="grid h-14 w-14 place-items-center rounded-2xl bg-red-400/15 text-red-300"><AlertCircle size={26} /></span> : <span className="grid h-14 w-14 place-items-center rounded-2xl bg-lime text-ink"><LoaderCircle size={26} className="animate-spin" /></span>}
                 <p className="mt-8 text-xs font-black uppercase tracking-[0.15em] text-white/40">{isFailed ? "Project paused" : "Dubbing in progress"}</p>
                 <h2 className="mt-2 text-3xl font-extrabold leading-tight">{isFailed ? "We couldn’t finish this dub." : progressLabel}</h2>
-                <p className="mt-4 max-w-md text-sm leading-7 text-white/55">{isFailed ? `${activeJob?.errorMessage || "The processing job failed."} ${activeJob?.refunded ? "Your credits were returned." : ""}` : "Resonance is translating the dialogue, generating the new voice track, and preparing your final video."}</p>
+                <p className="mt-4 max-w-md text-sm leading-7 text-white/55">{isFailed ? `${activeJob?.errorMessage || "The processing job failed."} ${activeJob?.refunded ? "Your credits were returned." : ""}` : "Indic dub studio is translating the dialogue, generating the new voice track, and preparing your final video."}</p>
                 {isFailed && <button type="button" className="mt-7 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-black text-ink" onClick={startAnother}><RotateCcw size={17} /> Try another video</button>}
               </div>
               <div className="p-7 sm:p-10">

@@ -29,7 +29,7 @@ export function ContactModal() {
             {sent ? (
               <div className="py-8 text-center">
                 <h2 id="enterprise-title" className="text-3xl font-black tracking-tight">Thanks — you’re on the list.</h2>
-                <p className="mx-auto mt-3 max-w-sm leading-7 text-slate-600">We’ve saved your interest. The Resonance team will follow up with next steps.</p>
+                <p className="mx-auto mt-3 max-w-sm leading-7 text-slate-600">We’ve saved your interest. The Indic dub studio team will follow up with next steps.</p>
                 <button type="button" className="button-dark mt-7" onClick={() => setOpen(false)}>Done</button>
               </div>
             ) : (

@@ -6,7 +6,7 @@ export function PolicyLayout({ title, summary, children }: { title: string; summ
     <main className="min-h-screen bg-cloud">
       <header className="border-b border-line bg-white">
         <div className="container-shell flex min-h-[72px] items-center justify-between gap-4">
-          <Link href="/" className="flex min-w-0 items-center gap-2.5 font-extrabold"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-ink text-lime"><Sparkles size={18} /></span><span className="truncate">Resonance Dubbing Lab</span></Link>
+          <Link href="/" className="flex min-w-0 items-center gap-2.5 font-extrabold"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-ink text-lime"><Sparkles size={18} /></span><span className="truncate">Indic dub studio</span></Link>
           <Link href="/" className="button-secondary min-h-10 px-4"><ArrowLeft size={16} /> Home</Link>
         </div>
       </header>

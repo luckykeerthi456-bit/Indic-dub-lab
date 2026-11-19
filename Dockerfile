@@ -3,7 +3,7 @@ FROM node:22-bookworm-slim AS build
 WORKDIR /app
 
 ENV NEXT_TELEMETRY_DISABLED=1 \
-    DATABASE_URL=file:/tmp/resonance/dev.db
+    DATABASE_URL=file:/tmp/indic-dub-studio/dev.db
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl \
@@ -33,7 +33,7 @@ ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
     VITE_FIREBASE_MESSAGING_SENDER_ID=${VITE_FIREBASE_MESSAGING_SENDER_ID} \
     VITE_FIREBASE_APP_ID=${VITE_FIREBASE_APP_ID}
 
-RUN mkdir -p /tmp/resonance \
+RUN mkdir -p /tmp/indic-dub-studio \
     && pnpm db:generate \
     && pnpm build
 
@@ -44,7 +44,7 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=8080 \
-    DATABASE_URL=file:/tmp/resonance/dev.db \
+    DATABASE_URL=file:/tmp/indic-dub-studio/dev.db \
     FFMPEG_PATH=ffmpeg \
     FFPROBE_PATH=ffprobe
 
@@ -53,8 +53,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 1001 app \
     && useradd --system --uid 1001 --gid app --home-dir /app app \
-    && mkdir -p /tmp/resonance \
-    && chown -R app:app /app /tmp/resonance
+    && mkdir -p /tmp/indic-dub-studio \
+    && chown -R app:app /app /tmp/indic-dub-studio
 
 COPY --from=build --chown=app:app /app/package.json ./package.json
 COPY --from=build --chown=app:app /app/node_modules ./node_modules

@@ -1,4 +1,4 @@
-# Resonance Dubbing Lab
+# Indic dub studio
 
 ## Firebase authentication setup
 
@@ -14,7 +14,7 @@ After pulling this change, run `pnpm db:generate` and `pnpm db:deploy` to add th
 
 Studio uploads are submitted through the existing server endpoint and sent to Sarvam using its signed upload URL; there is no Firebase Storage bucket path to change. The Firestore rules permit users to access only their own profile and deny other direct client Firestore access. If Studio records are moved to Firestore later, create owner-scoped rules for those collections before enabling client reads/writes.
 
-Resonance Dubbing Lab is a video dubbing SaaS built with Next.js 14, TypeScript, Tailwind CSS, Prisma, SQLite, FFmpeg, and Sarvam AI.
+Indic dub studio is a video dubbing SaaS built with Next.js 14, TypeScript, Tailwind CSS, Prisma, SQLite, FFmpeg, and Sarvam AI.
 
 It provides an enterprise landing page and an authenticated studio where each Firebase account receives its own session and initial credits, uploads a video, configures the language and voice, follows live dubbing progress, compares the source and localized result, and downloads the Sarvam export.
 
@@ -34,7 +34,7 @@ The implementation follows the current dedicated Content Studio Dubbing API:
 
 Authentication uses the documented `api-subscription-key` header. The signed upload request deliberately does not include the API key.
 
-When the user selects source-language auto-detection, Resonance uses FFmpeg to extract a maximum 25-second mono sample and calls the current `POST /speech-to-text` endpoint with `saaras:v3` and `language_code=unknown`. The detected BCP-47 code is then supplied to the dedicated dubbing job. All actual dubbing remains in Sarvam’s dedicated job pipeline.
+When the user selects source-language auto-detection, Indic dub studio uses FFmpeg to extract a maximum 25-second mono sample and calls the current `POST /speech-to-text` endpoint with `saaras:v3` and `language_code=unknown`. The detected BCP-47 code is then supplied to the dedicated dubbing job. All actual dubbing remains in Sarvam’s dedicated job pipeline.
 
 ## Requirements
 
@@ -88,10 +88,10 @@ The workflow `.github/workflows/deploy-cloud-run.yml` builds and pushes an amd64
 1. Enable Cloud Run, Artifact Registry, Secret Manager, and IAM Credentials APIs; create an Artifact Registry Docker repository.
 2. Configure GitHub Workload Identity Federation restricted to this repository and the deploy workflow. Grant its deploy service account Artifact Registry Writer, Cloud Run Admin, and Service Account User on the runtime service account.
 3. Create a Cloud Run runtime service account. Grant it Secret Manager Secret Accessor on a Secret Manager secret named `sarvam-api-key` containing the Sarvam key.
-4. Add GitHub repository variable `GCP_PROJECT_ID`, `GCP_DEPLOY_SERVICE_ACCOUNT`, `CLOUD_RUN_RUNTIME_SERVICE_ACCOUNT`, `NEXT_PUBLIC_SITE_URL`, and the six `VITE_FIREBASE_*` values. Optionally set `GCP_REGION` (defaults to `asia-south1`), `GAR_REPOSITORY` (defaults to `cloud-run`), and `CLOUD_RUN_SERVICE` (defaults to `resonance-dubbing-lab`). Add repository secret `GCP_WORKLOAD_IDENTITY_PROVIDER` with the full provider resource name.
+4. Add GitHub repository variable `GCP_PROJECT_ID`, `GCP_DEPLOY_SERVICE_ACCOUNT`, `CLOUD_RUN_RUNTIME_SERVICE_ACCOUNT`, `NEXT_PUBLIC_SITE_URL`, and the six `VITE_FIREBASE_*` values. Optionally set `GCP_REGION` (defaults to `asia-south1`), `GAR_REPOSITORY` (defaults to `cloud-run`), and `CLOUD_RUN_SERVICE` (defaults to `indic-dub-studio`). Add repository secret `GCP_WORKLOAD_IDENTITY_PROVIDER` with the full provider resource name.
 5. Push to `main` or run the workflow manually.
 
-**SQLite on Cloud Run is suitable only for a temporary demo.** The workflow sets `DATABASE_URL=file:/tmp/resonance/dev.db` and caps the service at one instance, but Cloud Run's writable filesystem is memory-backed and is discarded when an instance stops. A restart or revision change can lose sessions, credits, and jobs. For durable production deployment, move Prisma to PostgreSQL (for example Cloud SQL) before using this workflow for real user data; do not mount a shared SQLite database from Cloud Storage. Cloud Run's [container contract](https://docs.cloud.google.com/run/docs/container-contract) documents the injected port and ephemeral filesystem behavior.
+**SQLite on Cloud Run is suitable only for a temporary demo.** The workflow sets `DATABASE_URL=file:/tmp/indic-dub-studio/dev.db` and caps the service at one instance, but Cloud Run's writable filesystem is memory-backed and is discarded when an instance stops. A restart or revision change can lose sessions, credits, and jobs. For durable production deployment, move Prisma to PostgreSQL (for example Cloud SQL) before using this workflow for real user data; do not mount a shared SQLite database from Cloud Storage. Cloud Run's [container contract](https://docs.cloud.google.com/run/docs/container-contract) documents the injected port and ephemeral filesystem behavior.
 
 ## Configuration
 
@@ -109,7 +109,7 @@ The workflow `.github/workflows/deploy-cloud-run.yml` builds and pushes an amd64
 
 ## Product billing vs. Sarvam billing
 
-Resonance uses the requested product price of 100 credits per started minute, where 1 credit = ₹1. This is independent of Sarvam’s upstream API billing, which its current docs describe as per whole second and per target language. Update `PRODUCT_CREDITS_PER_MINUTE` in `lib/config.ts` if your retail pricing changes.
+Indic dub studio uses the requested product price of 100 credits per started minute, where 1 credit = ₹1. This is independent of Sarvam’s upstream API billing, which its current docs describe as per whole second and per target language. Update `PRODUCT_CREDITS_PER_MINUTE` in `lib/config.ts` if your retail pricing changes.
 
 Credits are reserved atomically when a job starts. If job creation, upload, start, or export fails, the status flow returns the credits exactly once and records the refund in the ledger.
 

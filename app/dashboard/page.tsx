@@ -4,7 +4,7 @@ import { AuthGate } from "@/components/AuthGate";
 
 export const metadata: Metadata = {
   title: "Dubbing Studio",
-  description: "Upload and localize video into Indian languages with Resonance Dubbing Lab.",
+  description: "Upload and localize video into Indian languages with Indic dub studio.",
 };
 
 export default function DashboardPage() {

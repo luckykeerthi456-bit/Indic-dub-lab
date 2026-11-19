@@ -17,7 +17,7 @@ export function PricingCalculator() {
             Plan your localization budget in seconds.
           </h3>
           <p className="mt-4 max-w-xl text-base leading-7 text-slate-600">
-            Resonance bills in one-minute increments at 100 credits per minute. One credit equals one rupee.
+            Indic dub studio bills in one-minute increments at 100 credits per minute. One credit equals one rupee.
           </p>
 
           <div className="mt-9">

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { PolicyLayout } from "@/components/policy-layout";
 
-export const metadata: Metadata = { title: "Privacy Policy", description: "How Resonance Dubbing Lab handles account, media, and usage data." };
+export const metadata: Metadata = { title: "Privacy Policy", description: "How Indic dub studio handles account, media, and usage data." };
 
 export default function PrivacyPolicyPage() {
-  return <PolicyLayout title="Privacy policy" summary="This policy explains how PRAGYASHAL PRIVATE LIMITED handles information when you use Resonance Dubbing Lab.">
+  return <PolicyLayout title="Privacy policy" summary="This policy explains how PRAGYASHAL PRIVATE LIMITED handles information when you use Indic dub studio.">
     <h2>Information we process</h2><p>We process your Firebase account identifier and profile details, credit balance, project settings, file metadata, usage records, and technical logs needed to operate and protect the service. We also process video and audio that you choose to upload.</p>
     <h2>How information is used</h2><p>Information is used to provide dubbing, estimate and record credit usage, display project status, troubleshoot failures, prevent abuse, and improve service reliability.</p>
     <h2>Media and service providers</h2><p>Uploaded media is sent to our dubbing infrastructure and Sarvam AI to create the requested output. Temporary local processing files are removed after a request completes or fails. Project metadata and credit records may be retained for service continuity and support.</p>

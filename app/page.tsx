@@ -203,7 +203,7 @@ export default function HomePage() {
             {[
               ["01", Radio, "Upload", "Add an MP4, MOV, or WebM and review the project estimate."],
               ["02", Languages, "Configure", "Choose source, target language, and a preserved or preset voice."],
-              ["03", Sparkles, "Localize", "Resonance translates, voices, and aligns every spoken segment."],
+              ["03", Sparkles, "Localize", "Indic dub studio translates, voices, and aligns every spoken segment."],
               ["04", Captions, "Export", "Compare the result and download the finished dubbed video."],
             ].map(([number, Icon, title, copy]) => {
               const StepIcon = Icon as typeof Radio;
@@ -230,7 +230,7 @@ export default function HomePage() {
         <div className="container-shell">
           <div className="relative overflow-hidden rounded-3xl bg-cobalt px-7 py-16 text-center text-white sm:px-12 sm:py-24">
             <div className="absolute -left-24 -top-24 h-64 w-64 rounded-full border-[48px] border-white/[0.06]" /><div className="absolute -bottom-28 -right-20 h-72 w-72 rounded-full bg-lime/20 blur-2xl" />
-            <div className="relative mx-auto max-w-3xl"><span className="eyebrow text-lime">Your first minute is included</span><h2 className="mt-5 text-4xl font-extrabold leading-[1.08] sm:text-7xl">Make your next video multilingual.</h2><p className="mx-auto mt-5 max-w-xl text-lg leading-8 text-white/70">Open the studio with 100 credits and experience a complete localization workflow from upload to export.</p><Link href="/dashboard" className="mt-9 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-lime px-7 py-4 text-sm font-black text-ink transition hover:bg-white">Open Resonance Studio <ArrowRight size={18} /></Link></div>
+            <div className="relative mx-auto max-w-3xl"><span className="eyebrow text-lime">Your first minute is included</span><h2 className="mt-5 text-4xl font-extrabold leading-[1.08] sm:text-7xl">Make your next video multilingual.</h2><p className="mx-auto mt-5 max-w-xl text-lg leading-8 text-white/70">Open the studio with 100 credits and experience a complete localization workflow from upload to export.</p><Link href="/dashboard" className="mt-9 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-lime px-7 py-4 text-sm font-black text-ink transition hover:bg-white">Open Indic dub studio <ArrowRight size={18} /></Link></div>
           </div>
         </div>
       </section>
@@ -238,10 +238,10 @@ export default function HomePage() {
       <footer className="bg-ink py-14 text-white">
         <div className="container-shell">
           <div className="grid gap-12 lg:grid-cols-[1fr_auto] lg:items-start">
-            <div><div className="flex items-center gap-2.5 font-black"><span className="grid h-9 w-9 place-items-center rounded-xl bg-lime text-ink"><Sparkles size={18} /></span> Resonance Dubbing Lab</div><p className="mt-5 max-w-md text-sm leading-7 text-white/50">Indian-language video localization powered by Sarvam AI. Built for teams with something important to say.</p></div>
+            <div><div className="flex items-center gap-2.5 font-black"><span className="grid h-9 w-9 place-items-center rounded-xl bg-lime text-ink"><Sparkles size={18} /></span> Indic dub studio</div><p className="mt-5 max-w-md text-sm leading-7 text-white/50">Indian-language video localization powered by Sarvam AI. Built for teams with something important to say.</p></div>
             <div className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm sm:gap-x-14"><a href="#features" className="font-semibold text-white/65 hover:text-white">Features</a><a href="#pricing" className="font-semibold text-white/65 hover:text-white">Pricing</a><a href="#use-cases" className="font-semibold text-white/65 hover:text-white">Use cases</a><ContactModal /><Link href="/privacy-policy" className="font-semibold text-white/65 hover:text-white">Privacy policy</Link><Link href="/terms-and-conditions" className="font-semibold text-white/65 hover:text-white">Terms</Link><Link href="/refund-policy" className="font-semibold text-white/65 hover:text-white">No refund policy</Link><Link href="/dashboard" className="font-semibold text-white/65 hover:text-white">Dashboard</Link></div>
           </div>
-          <div className="mt-12 flex flex-col justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/40 sm:flex-row"><span>© 2026 Resonance Dubbing Lab. Developed by PRAGYASHAL CLOUD SOLUTIONS.</span><span className="flex items-center gap-2"><ShieldCheck size={14} /> Secure media processing</span></div>
+          <div className="mt-12 flex flex-col justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/40 sm:flex-row"><span>© 2026 Indic dub studio. Developed by PRAGYASHAL CLOUD SOLUTIONS.</span><span className="flex items-center gap-2"><ShieldCheck size={14} /> Secure media processing</span></div>
         </div>
       </footer>
     </main>

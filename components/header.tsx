@@ -19,11 +19,11 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-black/[0.06] bg-[#fbfcfe]/92 backdrop-blur-xl">
       <div className="container-shell flex h-[72px] items-center justify-between gap-5">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5 font-extrabold" aria-label="Resonance Dubbing Lab home">
+        <Link href="/" className="flex min-w-0 items-center gap-2.5 font-extrabold" aria-label="Indic dub studio home">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-ink text-lime">
             <Sparkles size={18} strokeWidth={2.5} />
           </span>
-          <span className="truncate text-sm sm:text-lg">Resonance Dubbing Lab</span>
+          <span className="truncate text-sm sm:text-lg">Indic dub studio</span>
         </Link>
 
         <nav className="hidden items-center gap-7 lg:flex" aria-label="Primary navigation">
