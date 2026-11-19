@@ -34,7 +34,11 @@ export async function requireAuthenticatedUid(request: Request): Promise<string>
       typeof error.code === "string"
         ? error.code
         : "unknown";
-    console.error("Firebase ID token verification failed", { code });
+    const message = error instanceof Error ? error.message : "Unknown token verification error.";
+    const safeMessage = message
+      .replace(/\b[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\b/g, "[redacted-token]")
+      .slice(0, 500);
+    console.error("Firebase ID token verification failed", { code, message: safeMessage });
     throw new AppError("Your sign-in has expired. Sign in again.", 401, "INVALID_AUTH_TOKEN");
   }
 }
