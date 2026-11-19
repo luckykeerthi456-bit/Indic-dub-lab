@@ -4,14 +4,17 @@ import { getAuth } from "firebase-admin/auth";
 import { AppError } from "@/lib/http";
 
 function getAdminAuth() {
-  const projectId = process.env.VITE_FIREBASE_PROJECT_ID;
+  const projectId = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID;
   if (!projectId) {
     throw new AppError("Firebase project configuration is missing on the server.", 503, "AUTH_SERVER_NOT_CONFIGURED");
   }
   try {
     // Token signature verification uses Google's published Firebase signing
     // keys and the project ID; no service-account key is needed here.
-    const app = getApps()[0] ?? initializeApp({ projectId });
+    const appName = "firebase-auth-verifier";
+    const app =
+      getApps().find((existingApp) => existingApp.name === appName) ??
+      initializeApp({ projectId }, appName);
     return getAuth(app);
   } catch {
     throw new AppError("Server credentials for Firebase token verification are not configured.", 503, "AUTH_SERVER_NOT_CONFIGURED");
