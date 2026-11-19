@@ -27,6 +27,14 @@ export async function requireAuthenticatedUid(request: Request): Promise<string>
     return claims.uid;
   } catch (error) {
     if (error instanceof AppError) throw error;
+    // Log only Firebase's error code (never the bearer token) so Cloud Run
+    // logs can distinguish an expired token from a project/config mismatch.
+    const code =
+      typeof error === "object" && error !== null && "code" in error &&
+      typeof error.code === "string"
+        ? error.code
+        : "unknown";
+    console.error("Firebase ID token verification failed", { code });
     throw new AppError("Your sign-in has expired. Sign in again.", 401, "INVALID_AUTH_TOKEN");
   }
 }
