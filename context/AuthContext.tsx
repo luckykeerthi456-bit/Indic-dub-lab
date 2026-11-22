@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { browserSessionPersistence, onAuthStateChanged, setPersistence, type User } from "firebase/auth";
+import { browserLocalPersistence, onAuthStateChanged, setPersistence, signOut, type User } from "firebase/auth";
 import { auth, isFirebaseConfigured } from "@/lib/firebase";
 import { logout as logoutUser, signInWithGoogle as signIn } from "@/services/authService";
 
@@ -14,6 +14,22 @@ type AuthContextValue = {
 };
 const AuthContext = createContext<AuthContextValue | null>(null);
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+const LAST_ACTIVITY_KEY = "indic_dub_last_activity";
+
+function getLastActivity(): number | null {
+  try {
+    const stored = window.localStorage.getItem(LAST_ACTIVITY_KEY);
+    if (!stored) return null;
+    const timestamp = Number(stored);
+    return Number.isFinite(timestamp) ? timestamp : null;
+  } catch {
+    return null;
+  }
+}
+
+function recordActivity(): void {
+  try { window.localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now())); } catch { /* storage may be disabled */ }
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -23,20 +39,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!firebaseAuth || !isFirebaseConfigured) { setLoading(false); return; }
     let unsubscribe: (() => void) | undefined;
     let active = true;
-    void setPersistence(firebaseAuth, browserSessionPersistence).then(() => {
+    void setPersistence(firebaseAuth, browserLocalPersistence).then(() => {
       if (!active) return;
-      unsubscribe = onAuthStateChanged(firebaseAuth, (nextUser) => { setUser(nextUser); setLoading(false); }, () => { setUser(null); setLoading(false); });
+      unsubscribe = onAuthStateChanged(firebaseAuth, async (nextUser) => {
+        if (!active) return;
+        if (nextUser) {
+          const lastActivity = getLastActivity();
+          if (lastActivity !== null && Date.now() - lastActivity >= IDLE_TIMEOUT_MS) {
+            try { await signOut(firebaseAuth); } finally {
+              try { window.localStorage.removeItem(LAST_ACTIVITY_KEY); } catch { /* storage may be disabled */ }
+              if (active) { setUser(null); setLoading(false); }
+            }
+            return;
+          }
+          if (lastActivity === null) recordActivity();
+        } else {
+          try { window.localStorage.removeItem(LAST_ACTIVITY_KEY); } catch { /* storage may be disabled */ }
+        }
+        if (active) { setUser(nextUser); setLoading(false); }
+      }, () => { setUser(null); setLoading(false); });
     }).catch(() => { setLoading(false); });
     return () => { active = false; unsubscribe?.(); };
   }, []);
   const signInWithGoogle = useCallback(async () => { await signIn(); }, []);
-  const logout = useCallback(async () => { await logoutUser(); }, []);
+  const logout = useCallback(async () => {
+    await logoutUser();
+    try { window.localStorage.removeItem(LAST_ACTIVITY_KEY); } catch { /* storage may be disabled */ }
+  }, []);
   useEffect(() => {
     if (!user || !auth) return;
     let timeout: ReturnType<typeof setTimeout>;
     const signOutAfterIdle = () => {
       clearTimeout(timeout);
-      timeout = setTimeout(() => { void logoutUser(); }, IDLE_TIMEOUT_MS);
+      recordActivity();
+      timeout = setTimeout(() => {
+        const lastActivity = getLastActivity();
+        const remaining = lastActivity === null ? 0 : IDLE_TIMEOUT_MS - (Date.now() - lastActivity);
+        if (remaining > 0) {
+          timeout = setTimeout(() => { void logoutUser(); }, remaining);
+          return;
+        }
+        try { window.localStorage.removeItem(LAST_ACTIVITY_KEY); } catch { /* storage may be disabled */ }
+        void logoutUser();
+      }, IDLE_TIMEOUT_MS);
     };
     const activityEvents: (keyof WindowEventMap)[] = ["pointerdown", "keydown", "touchstart", "scroll"];
     activityEvents.forEach((event) => window.addEventListener(event, signOutAfterIdle, { passive: true }));
